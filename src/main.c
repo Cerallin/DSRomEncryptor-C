@@ -15,6 +15,7 @@
 #define SECURE_AREA_ID 0x6A624F7972636E65ULL /* "encryObj" */
 #define ROM_HEADER_GAME_CODE_OFFSET 0x0C
 #define ROM_HEADER_UNIT_CODE_OFFSET 0x12
+#define ROM_HEADER_SIZE_OFFSET 0x14
 #define ROM_HEADER_TWL_FLAGS_OFFSET 0x1C
 #define ROM_HEADER_ARM9_OFFSET_OFFSET 0x20
 #define ROM_HEADER_SECURE_AREA_CRC_OFFSET 0x6C
@@ -274,6 +275,17 @@ static void run_options(const command_line_options_t *opts) {
                twl_table_ptr + BLOWFISH_KEY_TABLE_P_TABLE_LENGTH,
                BLOWFISH_KEY_TABLE_S_BOXES_LENGTH);
     } while (0);
+
+    // Update ROM device capacity in header (0x14)
+    // Capacity = 128KB << N, where N is stored at offset 0x14
+    int romSize = rom_len;
+    uint8_t deviceCapacity = 0;
+    int capacity = 128 * 1024; // 128KB
+    while (capacity < romSize && deviceCapacity < 0xFF) {
+        capacity <<= 1;
+        deviceCapacity++;
+    }
+    rom_data[ROM_HEADER_SIZE_OFFSET] = deviceCapacity;
 
     /* Fix header CRC */
     write_u16_le(rom_data, ROM_HEADER_CRC_OFFSET,
